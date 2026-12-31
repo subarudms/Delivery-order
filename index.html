@@ -1,32 +1,106 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>勁順汽車－電子拖車需求申請單</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>勁順派車單</title>
+
+    <!-- PWA & 原生 APP Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="勁順派車單">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- 動態生成的圖示與 Manifest 掛載點 -->
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="">
+    <link id="favicon-link" rel="icon" type="image/png" href="">
+    <link id="manifest-link" rel="manifest" href="">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Serif TC (紙本表單字體) & Noto Sans TC (介面字體) -->
+
+    <!-- Google Fonts: Noto Sans TC (UI) & Noto Serif TC (紙本表單字體) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
-    <!-- html2canvas & jsPDF (CDNJS) -->
+
+    <!-- html2canvas & jsPDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <style>
-        /* 全站介面字體設定 */
-        body {
-            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #f1f5f9;
-            color: #1e293b;
-            -webkit-tap-highlight-color: transparent;
+        /* =========================================================
+           原生 APP 基礎體驗設定
+           ========================================================= */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
         }
 
-        /* =========================================
-           紙本派車單精準還原樣式 (#print-sheet)
-           固定寬度 1120px 確保匯出與預覽排版一致不跑版
-           ========================================= */
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+
+        /* 允許輸入框正常選取文字，且強制至少 16px 避免 iOS 自動放大畫面 */
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+            font-size: 16px !important;
+        }
+
+        /* 安全區域輔助樣式 */
+        .app-header {
+            padding-top: calc(10px + var(--safe-top));
+        }
+
+        .app-bottom-bar {
+            padding-bottom: calc(8px + var(--safe-bottom));
+        }
+
+        .app-main {
+            padding-top: calc(68px + var(--safe-top));
+            padding-bottom: calc(88px + var(--safe-bottom));
+        }
+
+        /* 分頁切換淡入動畫 */
+        .tab-panel {
+            display: none;
+            animation: fadeInTab 0.18s ease-out;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeInTab {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Bottom Sheet 抽屜動畫 */
+        .sheet-backdrop {
+            transition: opacity 0.25s ease;
+        }
+        .sheet-panel {
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            padding-bottom: calc(16px + var(--safe-bottom));
+        }
+
+        /* =========================================================
+           紙本派車單 1:1 還原樣式 (#print-sheet)
+           固定寬度 1120px 確保任何裝置匯出與預覽完全不跑版
+           ========================================================= */
         #print-sheet {
             width: 1120px;
             background-color: #ffffff;
@@ -43,7 +117,7 @@
             letter-spacing: 0.35em;
             text-align: center;
             line-height: 1.3;
-            margin-left: 0.35em; /* 補償字距置中 */
+            margin-left: 0.35em;
         }
 
         .paper-title-2 {
@@ -67,7 +141,7 @@
         }
 
         .paper-meta-left {
-            padding-left: 140px; /* 中偏左位置 */
+            padding-left: 140px;
             display: flex;
             align-items: baseline;
             gap: 8px;
@@ -109,7 +183,6 @@
             mix-blend-mode: multiply;
         }
 
-        /* 主表格樣式：粗外框、表頭底線雙線 */
         .paper-table {
             width: 100%;
             border-collapse: collapse;
@@ -145,12 +218,12 @@
             font-weight: 500;
         }
 
-        /* 預覽區縮放容器：讓手機自動縮放不產生水平捲軸 */
+        /* 紙本預覽縮放容器：確保 100% 置中完整顯示、絕不裁切 */
         .preview-viewport {
             width: 100%;
             overflow: hidden;
             background: #e2e8f0;
-            border-radius: 12px;
+            border-radius: 16px;
             padding: 12px;
             box-sizing: border-box;
         }
@@ -159,8 +232,9 @@
             margin: 0 auto;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18);
             background: #ffffff;
+            border-radius: 4px;
         }
 
         .preview-scale-wrapper {
@@ -172,212 +246,399 @@
             background: #ffffff;
         }
 
-        /* 手寫簽名板禁止瀏覽器預設觸控捲動 */
+        /* 簽名板禁止預設觸控捲動 */
         #signature-canvas {
             touch-action: none;
             cursor: crosshair;
         }
 
-        /* 自訂捲軸美化 */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
+        /* 隱藏水平捲軸 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="min-h-screen pb-28">
+<body class="bg-slate-100 text-slate-900">
 
-    <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <!-- =========================================================
+         頂部固定導覽列 (Top App Bar)
+         ========================================================= -->
+    <header class="app-header fixed top-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md text-white shadow-md pb-2.5 px-4">
+        <div class="max-w-3xl mx-auto flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner">
-                    勁
-                </div>
+                <img id="header-app-icon" src="" alt="APP圖示" class="w-9 h-9 rounded-xl shadow-sm border border-white/15 bg-blue-900 object-cover">
                 <div>
-                    <h1 class="text-base sm:text-lg font-bold leading-tight tracking-wide">勁順汽車</h1>
-                    <p class="text-xs text-slate-300">電子拖車需求申請單（派車單）</p>
+                    <h1 class="text-base font-bold leading-tight tracking-wide">勁順派車單</h1>
+                    <p class="text-[11px] text-slate-300 leading-tight">拖車需求申請系統</p>
                 </div>
             </div>
-            <button type="button" id="btn-reset-form"
-                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs sm:text-sm font-medium transition border border-slate-700">
-                清空表單
-            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btn-top-install"
+                    class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-semibold transition flex items-center gap-1 shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span>安裝APP</span>
+                </button>
+                <button type="button" id="btn-reset-form"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-red-600 active:scale-95 text-slate-200 hover:text-white text-xs font-medium transition border border-slate-700">
+                    清空
+                </button>
+            </div>
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-3 sm:px-6 py-5 space-y-6">
+    <!-- =========================================================
+         主內容區 (4 分頁切換)
+         ========================================================= -->
+    <main class="app-main max-w-3xl mx-auto px-3 sm:px-4">
 
-        <!-- 區塊一：基本資料與簽名 -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
-                    基本資料與簽核
-                </h2>
-                <span class="text-xs text-slate-400">填寫後即時同步下方紙本預覽</span>
-            </div>
+        <!-- =====================================================
+             分頁 1：填寫單據 (tab-form)
+             ===================================================== -->
+        <section id="tab-form" class="tab-panel active space-y-4">
 
-            <!-- 申請日與姓名輸入 -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- 卡片 1：基本資料 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+                        申請基本資料
+                    </h2>
+                    <span id="draft-status-badge" class="text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">草稿已自動儲存</span>
+                </div>
+
+                <!-- 申請日 + 快捷按鈕 -->
                 <div>
-                    <label for="input-apply-date" class="block text-sm font-semibold text-slate-700 mb-1.5">申請日</label>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="input-apply-date" class="text-sm font-semibold text-slate-700">申請日</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setApplyDateOffset(0)" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold active:scale-95 transition">今天</button>
+                            <button type="button" onclick="setApplyDateOffset(1)" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95 transition">明天</button>
+                        </div>
+                    </div>
                     <input type="date" id="input-apply-date"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                 </div>
-                <div>
-                    <label for="input-sales-name" class="block text-sm font-semibold text-slate-700 mb-1.5">業代姓名（選填）</label>
-                    <input type="text" id="input-sales-name" placeholder="輸入業代姓名"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
-                </div>
-                <div>
-                    <label for="input-manager-name" class="block text-sm font-semibold text-slate-700 mb-1.5">所長姓名（選填）</label>
-                    <input type="text" id="input-manager-name" placeholder="輸入所長姓名或純簽名"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+
+                <!-- 業代與所長姓名（選填） -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-sales-name" class="block text-sm font-semibold text-slate-700 mb-1.5">業代姓名（選填）</label>
+                        <input type="text" id="input-sales-name" placeholder="輸入姓名或直接手寫簽名"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label for="input-manager-name" class="block text-sm font-semibold text-slate-700 mb-1.5">所長姓名（選填）</label>
+                        <input type="text" id="input-manager-name" placeholder="輸入姓名或直接手寫簽名"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    </div>
                 </div>
             </div>
 
-            <!-- 手寫簽名區（業代 & 所長） -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <!-- 業代手寫簽名 -->
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col justify-between gap-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-bold text-slate-700">業代手寫簽名</span>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="applySavedSignature('sales')" id="btn-load-sales"
-                                class="hidden px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 text-xs font-semibold transition">
-                                套用記憶
-                            </button>
-                            <button type="button" onclick="clearRoleSignature('sales')"
-                                class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 text-xs font-medium transition">
-                                清除
-                            </button>
-                        </div>
-                    </div>
-                    <div id="preview-box-sales" onclick="openSignatureModal('sales')"
-                        class="h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 hover:border-blue-400 flex items-center justify-center cursor-pointer transition overflow-hidden p-2">
-                        <span class="text-xs text-slate-400">點擊開啟業代手寫簽名板</span>
-                    </div>
-                    <button type="button" onclick="openSignatureModal('sales')"
-                        class="w-full py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-semibold transition">
-                        ✍️ 業代手寫簽名
+            <!-- 卡片 2：派車明細列表 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-5 bg-emerald-600 rounded-full"></span>
+                        派車明細
+                        <span id="row-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">1 筆</span>
+                    </h2>
+                    <button type="button" id="btn-add-row"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center gap-1">
+                        <span>＋ 新增車輛</span>
                     </button>
                 </div>
 
-                <!-- 所長手寫簽名 -->
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col justify-between gap-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-bold text-slate-700">所長手寫簽名</span>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="applySavedSignature('manager')" id="btn-load-manager"
-                                class="hidden px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 text-xs font-semibold transition">
-                                套用記憶
-                            </button>
-                            <button type="button" onclick="clearRoleSignature('manager')"
-                                class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 text-xs font-medium transition">
-                                清除
-                            </button>
+                <!-- 動態車輛明細卡片容器 -->
+                <div id="cards-container" class="space-y-4"></div>
+            </div>
+
+            <!-- 卡片 3：手寫簽名區 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-1.5 h-5 bg-indigo-600 rounded-full"></span>
+                    手寫簽核
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- 業代手寫簽名 -->
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-slate-800">業代手寫簽名</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="applySavedSignature('sales')" id="btn-load-sales"
+                                    class="hidden px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold active:scale-95 transition">
+                                    套用記憶
+                                </button>
+                                <button type="button" onclick="clearRoleSignature('sales')"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 text-xs font-medium active:scale-95 transition">
+                                    清除
+                                </button>
+                            </div>
                         </div>
+                        <div id="preview-box-sales" onclick="openSignatureModal('sales')"
+                            class="h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 active:border-blue-500 flex items-center justify-center cursor-pointer overflow-hidden p-2">
+                            <span class="text-xs text-slate-400">點擊開啟手寫簽名板</span>
+                        </div>
+                        <button type="button" onclick="openSignatureModal('sales')"
+                            class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm font-bold transition shadow-sm">
+                            ✍️ 業代簽名
+                        </button>
                     </div>
-                    <div id="preview-box-manager" onclick="openSignatureModal('manager')"
-                        class="h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 hover:border-blue-400 flex items-center justify-center cursor-pointer transition overflow-hidden p-2">
-                        <span class="text-xs text-slate-400">點擊開啟所長手寫簽名板</span>
+
+                    <!-- 所長手寫簽名 -->
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-slate-800">所長手寫簽名</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="applySavedSignature('manager')" id="btn-load-manager"
+                                    class="hidden px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold active:scale-95 transition">
+                                    套用記憶
+                                </button>
+                                <button type="button" onclick="clearRoleSignature('manager')"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 text-xs font-medium active:scale-95 transition">
+                                    清除
+                                </button>
+                            </div>
+                        </div>
+                        <div id="preview-box-manager" onclick="openSignatureModal('manager')"
+                            class="h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 active:border-indigo-500 flex items-center justify-center cursor-pointer overflow-hidden p-2">
+                            <span class="text-xs text-slate-400">點擊開啟手寫簽名板</span>
+                        </div>
+                        <button type="button" onclick="openSignatureModal('manager')"
+                            class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-bold transition shadow-sm">
+                            ✍️ 所長簽名
+                        </button>
                     </div>
-                    <button type="button" onclick="openSignatureModal('manager')"
-                        class="w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold transition">
-                        ✍️ 所長手寫簽名
-                    </button>
                 </div>
             </div>
+
+            <!-- 快捷前往預覽按鈕 -->
+            <button type="button" onclick="switchTab('preview')"
+                class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2">
+                <span>下一步：檢視紙本並匯出 PDF</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+            </button>
         </section>
 
-        <!-- 區塊二：派車明細卡片區 -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <span class="w-1.5 h-5 bg-emerald-600 rounded-full"></span>
-                    派車明細
-                    <span id="row-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">4 筆</span>
-                </h2>
-                <button type="button" id="btn-add-row"
-                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1">
-                    <span>＋ 新增一筆</span>
+        <!-- =====================================================
+             分頁 2：紙本預覽與匯出 (tab-preview)
+             ===================================================== -->
+        <section id="tab-preview" class="tab-panel space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-5 bg-slate-900 rounded-full"></span>
+                        1:1 紙本派車單預覽
+                    </h2>
+                    <span class="text-[11px] text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">A4 橫式圖片化輸出</span>
+                </div>
+
+                <!-- 自動縮放預覽容器 -->
+                <div class="preview-viewport" id="preview-viewport">
+                    <div class="preview-size-box" id="preview-size-box">
+                        <div class="preview-scale-wrapper" id="preview-scale-wrapper">
+                            <!-- 實際匯出目標 (#print-sheet) -->
+                            <div id="print-sheet">
+                                <div class="paper-title-1">勁順汽車</div>
+                                <div class="paper-title-2">拖車需求申請單</div>
+
+                                <div class="paper-meta-row">
+                                    <div class="paper-meta-left">
+                                        <span>申請日:</span>
+                                        <span id="sheet-apply-date" style="min-width: 140px; display: inline-block;"></span>
+                                    </div>
+                                    <div class="paper-meta-right">
+                                        <div class="paper-sign-line">
+                                            <span class="paper-sign-label">業代:</span>
+                                            <div class="paper-sign-content" id="sheet-sales-area"></div>
+                                        </div>
+                                        <div class="paper-sign-line">
+                                            <span class="paper-sign-label">所長:</span>
+                                            <div class="paper-sign-content" id="sheet-manager-area"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <table class="paper-table">
+                                    <colgroup>
+                                        <col style="width: 11%;">  <!-- 拖車日期 -->
+                                        <col style="width: 12%;">  <!-- 契約編號 -->
+                                        <col style="width: 10%;">  <!-- 擺放展車 -->
+                                        <col style="width: 12%;">  <!-- 車型 -->
+                                        <col style="width: 9%;">   <!-- 顏色 -->
+                                        <col style="width: 15%;">  <!-- 車身 -->
+                                        <col style="width: 18%;">  <!-- 起~訖程據點 -->
+                                        <col style="width: 13%;">  <!-- 拖車公司: -->
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th rowspan="2">拖車日期</th>
+                                            <th colspan="2">狀態</th>
+                                            <th rowspan="2">車型</th>
+                                            <th rowspan="2">顏色</th>
+                                            <th rowspan="2">車身</th>
+                                            <th rowspan="2">起~訖程據點</th>
+                                            <th rowspan="2">拖車公司:</th>
+                                        </tr>
+                                        <tr>
+                                            <th>契約編號</th>
+                                            <th>擺放展車</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sheet-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 醒目匯出與分享按鈕組 -->
+            <div class="space-y-2.5">
+                <button type="button" id="btn-share-pdf"
+                    class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                    <span>直接分享 PDF（傳送至 LINE）</span>
                 </button>
-            </div>
 
-            <!-- 動態卡片列表 -->
-            <div id="cards-container" class="space-y-4"></div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="btn-export-pdf"
+                        class="py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <span>下載 PDF 檔</span>
+                    </button>
+                    <button type="button" id="btn-export-png"
+                        class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <span>下載 PNG 圖片</span>
+                    </button>
+                </div>
+            </div>
         </section>
 
-        <!-- 區塊三：即時紙本預覽區 -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <span class="w-1.5 h-5 bg-slate-800 rounded-full"></span>
-                    紙本派車單即時預覽
-                </h2>
-                <span class="text-xs text-slate-500">匯出時將轉成高解析靜態圖片再封裝為 A4 橫式 PDF，絕不跑版</span>
+        <!-- =====================================================
+             分頁 3：歷史紀錄 (tab-history)
+             ===================================================== -->
+        <section id="tab-history" class="tab-panel space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-5 bg-amber-500 rounded-full"></span>
+                        派車單歷史紀錄
+                    </h2>
+                    <button type="button" id="btn-clear-history"
+                        class="text-xs font-semibold text-red-600 hover:text-red-700 px-2.5 py-1 rounded-lg bg-red-50 active:scale-95 transition">
+                        清空紀錄
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500">每次匯出或分享 PDF 時會自動備份於本機，點擊即可載入重新編輯。</p>
+
+                <div id="history-list" class="space-y-2.5 pt-1">
+                    <!-- 由 JS 動態渲染 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             分頁 4：APP 設定與安裝教學 (tab-settings)
+             ===================================================== -->
+        <section id="tab-settings" class="tab-panel space-y-4">
+
+            <!-- 桌面圖示預覽與安裝教學 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
+                <div class="flex items-center gap-4">
+                    <img id="settings-app-icon" src="" alt="勁順派車單桌面圖示" class="w-20 h-20 rounded-[22px] shadow-lg border border-slate-200 shrink-0 bg-slate-900">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">勁順派車單 APP</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">將此網頁加入手機主畫面，即可擁有專屬桌面圖示與全螢幕原生 APP 體驗！</p>
+                        <button type="button" id="btn-pwa-install-native"
+                            class="hidden mt-2.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold shadow-sm transition">
+                            📲 立即安裝到手機桌面
+                        </button>
+                    </div>
+                </div>
+
+                <!-- iOS / Android 圖文步驟 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-sm text-slate-800">
+                            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center">iOS</span>
+                            <span>iPhone / iPad 安裝步驟</span>
+                        </div>
+                        <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
+                            <li>請使用 <strong>Safari 瀏覽器</strong>開啟此網頁。</li>
+                            <li>點擊畫面底部中間的 <strong>「分享」</strong>圖示（方框向上箭頭）。</li>
+                            <li>往下滑選擇 <strong>「加入主畫面」</strong>，再點右上角「新增」即可。</li>
+                        </ol>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-sm text-slate-800">
+                            <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">A</span>
+                            <span>Android 手機安裝步驟</span>
+                        </div>
+                        <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
+                            <li>請使用 <strong>Chrome 瀏覽器</strong>開啟此網頁。</li>
+                            <li>點擊右上角 <strong>「⋮」選單</strong>。</li>
+                            <li>選擇 <strong>「加到主畫面」</strong>或<strong>「安裝應用程式」</strong>即可完成。</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- 部署用檔案下載 -->
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <div class="text-xs font-bold text-slate-700">網頁空間 / GitHub Pages 部署專用檔案</div>
+                    <p class="text-[11px] text-slate-500">若您將此單檔上傳至個人網址或 GitHub Pages，可將以下兩個檔案放於同目錄下，達成 100% 穩定的離線與桌面圖示支援：</p>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" id="btn-download-icon"
+                            class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs font-bold transition border border-slate-200">
+                            📥 下載 icon-512.png
+                        </button>
+                        <button type="button" id="btn-download-manifest"
+                            class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs font-bold transition border border-slate-200">
+                            📥 下載 manifest.json
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <!-- 自動縮放預覽容器 -->
-            <div class="preview-viewport" id="preview-viewport">
-                <div class="preview-size-box" id="preview-size-box">
-                    <div class="preview-scale-wrapper" id="preview-scale-wrapper">
-                        <!-- 實際匯出目標 (#print-sheet) -->
-                        <div id="print-sheet">
-                        <div class="paper-title-2">拖車需求申請單</div>
+            <!-- 常用簽名管理與草稿設定 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+                    偏好設定與本機簽名管理
+                </h3>
 
-                        <div class="paper-meta-row">
-                            <div class="paper-meta-left">
-                                <span>申請日:</span>
-                                <span id="sheet-apply-date" style="min-width: 140px; display: inline-block;"></span>
-                            </div>
-                            <div class="paper-meta-right">
-                                <div class="paper-sign-line">
-                                    <span class="paper-sign-label">業代:</span>
-                                    <div class="paper-sign-content" id="sheet-sales-area"></div>
-                                </div>
-                                <div class="paper-sign-line">
-                                    <span class="paper-sign-label">所長:</span>
-                                    <div class="paper-sign-content" id="sheet-manager-area"></div>
-                                </div>
-                            </div>
+                <!-- 自動儲存草稿開關 -->
+                <div class="flex items-center justify-between py-2 border-b border-slate-100">
+                    <div>
+                        <div class="text-sm font-semibold text-slate-800">自動儲存表單草稿</div>
+                        <div class="text-xs text-slate-500">輸入時即時存檔，誤關 APP 重開資料不遺失</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggle-auto-draft" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+
+                <!-- 已記憶簽名預覽與清除 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700">本機記憶：業代簽名</span>
+                            <button type="button" onclick="deleteSavedSignature('sales')" class="text-xs text-red-600 font-semibold">刪除記憶</button>
                         </div>
+                        <div id="settings-saved-sales" class="h-16 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden p-1">
+                            <span class="text-xs text-slate-400">尚未記憶</span>
+                        </div>
+                    </div>
 
-                        <table class="paper-table">
-                            <colgroup>
-                                <col style="width: 11%;">  <!-- 拖車日期 -->
-                                <col style="width: 12%;">  <!-- 契約編號 -->
-                                <col style="width: 10%;">  <!-- 擺放展車 -->
-                                <col style="width: 12%;">  <!-- 車型 -->
-                                <col style="width: 9%;">   <!-- 顏色 -->
-                                <col style="width: 15%;">  <!-- 車身 -->
-                                <col style="width: 18%;">  <!-- 起~訖程據點 -->
-                                <col style="width: 13%;">  <!-- 拖車公司: -->
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th rowspan="2">拖車日期</th>
-                                    <th colspan="2">狀態</th>
-                                    <th rowspan="2">車型</th>
-                                    <th rowspan="2">顏色</th>
-                                    <th rowspan="2">車身</th>
-                                    <th rowspan="2">起~訖程據點</th>
-                                    <th rowspan="2">拖車公司:</th>
-                                </tr>
-                                <tr>
-                                    <th>契約編號</th>
-                                    <th>擺放展車</th>
-                                </tr>
-                            </thead>
-                            <tbody id="sheet-tbody">
-                                <!-- 由 JS 動態渲染 -->
-                            </tbody>
-                        </table>
+                    <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700">本機記憶：所長簽名</span>
+                            <button type="button" onclick="deleteSavedSignature('manager')" class="text-xs text-red-600 font-semibold">刪除記憶</button>
+                        </div>
+                        <div id="settings-saved-manager" class="h-16 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden p-1">
+                            <span class="text-xs text-slate-400">尚未記憶</span>
                         </div>
                     </div>
                 </div>
@@ -385,48 +646,72 @@
         </section>
     </main>
 
-    <!-- 底部固定匯出與分享工具列 -->
-    <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg">
-        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-center gap-2 sm:gap-3">
-            <button type="button" id="btn-export-pdf"
-                class="flex-1 sm:flex-none sm:min-w-[160px] py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
-                <span>📄 匯出 PDF 檔</span>
+    <!-- =========================================================
+         底部固定導覽列 (Bottom Tab Bar)
+         ========================================================= -->
+    <nav class="app-bottom-bar fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 pt-1.5 px-1">
+            <button type="button" data-tab="form" onclick="switchTab('form')"
+                class="tab-btn flex flex-col items-center justify-center py-1 gap-0.5 text-blue-600 active:scale-95 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                <span class="text-[11px] font-bold">填寫單據</span>
             </button>
-            <button type="button" id="btn-share-pdf"
-                class="flex-1 sm:flex-none sm:min-w-[160px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
-                <span>📤 直接分享 PDF</span>
+
+            <button type="button" data-tab="preview" onclick="switchTab('preview')"
+                class="tab-btn flex flex-col items-center justify-center py-1 gap-0.5 text-slate-400 active:scale-95 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <span class="text-[11px] font-bold">紙本預覽</span>
             </button>
-            <button type="button" id="btn-export-png"
-                class="py-3 px-3.5 sm:px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-semibold text-sm shadow-md transition whitespace-nowrap">
-                🖼️ 另存圖片
+
+            <button type="button" data-tab="history" onclick="switchTab('history')"
+                class="tab-btn flex flex-col items-center justify-center py-1 gap-0.5 text-slate-400 active:scale-95 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="text-[11px] font-bold">歷史紀錄</span>
+            </button>
+
+            <button type="button" data-tab="settings" onclick="switchTab('settings')"
+                class="tab-btn flex flex-col items-center justify-center py-1 gap-0.5 text-slate-400 active:scale-95 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                <span class="text-[11px] font-bold">APP設定</span>
             </button>
         </div>
-    </div>
+    </nav>
 
-    <!-- 手寫簽名 Modal -->
-    <div id="signature-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
-            <!-- Modal 標題 -->
-            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
-                <h3 id="sig-modal-title" class="font-bold text-base">手寫簽名板</h3>
+    <!-- =========================================================
+         Bottom Sheet 抽屜式手寫簽名板
+         ========================================================= -->
+    <div id="signature-modal" class="fixed inset-0 z-50 hidden">
+        <!-- 半透明背景遮罩 -->
+        <div id="sig-backdrop" onclick="closeSignatureModal()" class="sheet-backdrop absolute inset-0 bg-slate-900/60 backdrop-blur-xs opacity-0"></div>
+
+        <!-- 底部滑出面板 -->
+        <div id="sig-panel" class="sheet-panel absolute bottom-0 inset-x-0 max-w-2xl mx-auto bg-white rounded-t-3xl shadow-2xl translate-y-full flex flex-col">
+            <!-- 頂部拖曳指示條 -->
+            <div class="flex justify-center pt-2.5 pb-1">
+                <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+            </div>
+
+            <!-- 標題列 -->
+            <div class="px-4 py-2 flex items-center justify-between border-b border-slate-100">
+                <h3 id="sig-modal-title" class="font-bold text-base text-slate-900">手寫簽名板</h3>
                 <button type="button" onclick="closeSignatureModal()"
-                    class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-lg">
+                    class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-sm font-bold">
                     ✕
                 </button>
             </div>
 
             <!-- 畫筆工具列 -->
-            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="px-4 py-2.5 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-semibold text-slate-600">筆色:</span>
-                    <button type="button" data-color="#000000" onclick="setPenColor('#000000', this)"
+                    <button type="button" onclick="setPenColor('#000000', this)"
                         class="pen-color-btn w-7 h-7 rounded-full bg-black ring-2 ring-offset-2 ring-blue-500 transition"></button>
-                    <button type="button" data-color="#1d4ed8" onclick="setPenColor('#1d4ed8', this)"
+                    <button type="button" onclick="setPenColor('#1d4ed8', this)"
                         class="pen-color-btn w-7 h-7 rounded-full bg-blue-700 ring-1 ring-slate-300 transition"></button>
 
-                    <span class="text-xs font-semibold text-slate-600 ml-2">粗細:</span>
+                    <span class="text-xs font-semibold text-slate-600 ml-1">粗細:</span>
                     <select id="pen-width-select" onchange="setPenWidth(this.value)"
-                        class="text-xs rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none">
+                        class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs outline-none">
                         <option value="2.2">細</option>
                         <option value="3.5" selected>中</option>
                         <option value="5.5">粗</option>
@@ -435,40 +720,40 @@
 
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="undoSignature()"
-                        class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+                        class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 active:scale-95 text-xs font-semibold text-slate-700">
                         ↩ 復原
                     </button>
                     <button type="button" onclick="clearCanvas()"
-                        class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 text-xs font-semibold text-slate-700 transition">
-                        🗑 清除重簽
+                        class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 active:scale-95 text-xs font-semibold text-red-600">
+                        🗑 重簽
                     </button>
                 </div>
             </div>
 
-            <!-- 簽名畫布區 -->
-            <div class="p-3 sm:p-4 bg-slate-100 flex-1 flex items-center justify-center">
-                <div class="w-full h-60 sm:h-72 bg-white rounded-xl border-2 border-slate-300 relative overflow-hidden shadow-inner">
+            <!-- 高解析簽名畫布 -->
+            <div class="p-3.5 bg-slate-100">
+                <div class="w-full h-56 sm:h-64 bg-white rounded-2xl border-2 border-slate-300 relative overflow-hidden shadow-inner">
                     <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                        <span class="text-slate-200 text-2xl font-bold select-none">請在此處簽名</span>
+                        <span class="text-slate-200 text-2xl font-bold select-none">請在此處手寫簽名</span>
                     </div>
                     <canvas id="signature-canvas" class="w-full h-full relative z-10"></canvas>
                 </div>
             </div>
 
-            <!-- 底部記憶開關與確認按鈕 -->
-            <div class="px-4 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <label class="flex items-center gap-2 cursor-pointer select-none">
+            <!-- 底部記憶與確認區 -->
+            <div class="px-4 pt-3 space-y-3 bg-white">
+                <label class="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" id="remember-sig-checkbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
-                    <span class="text-xs sm:text-sm font-medium text-slate-700">記住此簽名到本機（下次可一鍵套用）</span>
+                    <span class="text-xs font-medium text-slate-700">記住此簽名到本機（下次可一鍵套用）</span>
                 </label>
 
-                <div class="flex items-center gap-2 ml-auto">
+                <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="closeSignatureModal()"
-                        class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                        class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-sm font-bold transition">
                         取消
                     </button>
                     <button type="button" onclick="confirmSignature()"
-                        class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">
+                        class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm font-bold shadow-sm transition">
                         確認套用簽名
                     </button>
                 </div>
@@ -476,52 +761,263 @@
         </div>
     </div>
 
-    <!-- 自訂確認視窗 Modal（取代原生 confirm） -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- =========================================================
+         自訂確認視窗 Modal（取代原生 confirm）
+         ========================================================= -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-            <h3 id="confirm-title" class="text-base font-bold text-slate-800">確認操作</h3>
-            <p id="confirm-message" class="text-sm text-slate-600"></p>
-            <div class="flex justify-end gap-2 pt-2">
+            <h3 id="confirm-title" class="text-base font-bold text-slate-900">確認操作</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-1">
                 <button type="button" id="confirm-cancel-btn"
                     class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">
                     取消
                 </button>
                 <button type="button" id="confirm-ok-btn"
                     class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">
-                    確定清空
+                    確定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 部署檔案檢視與手動儲存 Modal（解決預覽視窗或 iOS 阻擋自動下載的問題） -->
+    <div id="asset-export-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 id="asset-modal-title" class="text-base font-bold text-slate-900">下載 icon-512.png</h3>
+                <button type="button" onclick="closeAssetModal()"
+                    class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-sm font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <p id="asset-modal-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+
+            <!-- 圖片模式區塊 -->
+            <div id="asset-modal-img-wrap" class="hidden flex flex-col items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <img id="asset-modal-img" src="" alt="icon-512.png" class="w-44 h-44 rounded-2xl shadow-md border border-slate-200 select-auto">
+                <span class="text-[11px] font-semibold text-blue-600">👆 手機請長按圖片儲存 ｜ 電腦請按右鍵 → 另存圖片</span>
+            </div>
+
+            <!-- JSON 文字模式區塊 -->
+            <div id="asset-modal-text-wrap" class="hidden space-y-2">
+                <textarea id="asset-modal-textarea" readonly rows="9"
+                    class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-800 outline-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" id="asset-modal-primary-btn"
+                    class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition">
+                    再次嘗試下載
+                </button>
+                <button type="button" id="asset-modal-secondary-btn"
+                    class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition">
+                    分享／儲存
                 </button>
             </div>
         </div>
     </div>
 
     <!-- Loading 遮罩 -->
-    <div id="loading-overlay" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex flex-col items-center justify-center text-white gap-3">
+    <div id="loading-overlay" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center text-white gap-3">
         <div class="w-11 h-11 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
-        <p id="loading-text" class="text-sm font-semibold tracking-wide">正在產生高解析度 PDF，請稍候...</p>
+        <p id="loading-text" class="text-sm font-semibold tracking-wide">正在產生高解析度 PDF...</p>
     </div>
 
-    <!-- Toast 提示訊息 -->
-    <div id="toast-container" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none"></div>
+    <!-- Toast 浮動提示容器 -->
+    <div id="toast-container" class="fixed top-20 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4"></div>
 
     <script>
         /* =========================================================
-           1. 狀態管理與初始化
+           1. PWA 動態桌面圖示 (Canvas 離屏繪製) 與 Manifest 產生
+           ========================================================= */
+        let appIcon512DataUrl = '';
+        let deferredInstallPrompt = null;
+
+        /**
+         * 繪製高質感「勁順派車單」深海藍漸層 APP 圖示
+         */
+        function generateAppIconDataURL(size) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const g = c.getContext('2d');
+
+            // 深海藍漸層背景
+            const bgGrad = g.createLinearGradient(0, 0, size, size);
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(0.55, '#1e3a8a');
+            bgGrad.addColorStop(1, '#2563eb');
+            g.fillStyle = bgGrad;
+            g.fillRect(0, 0, size, size);
+
+            // 右上角柔和光暈
+            const glow = g.createRadialGradient(size * 0.8, size * 0.18, size * 0.05, size * 0.8, size * 0.18, size * 0.65);
+            glow.addColorStop(0, 'rgba(96, 165, 250, 0.35)');
+            glow.addColorStop(1, 'rgba(96, 165, 250, 0)');
+            g.fillStyle = glow;
+            g.fillRect(0, 0, size, size);
+
+            const s = size / 512;
+
+            // 白色單據卡片背景（右上偏移）
+            g.save();
+            g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            roundRect(g, 92 * s, 68 * s, 328 * s, 240 * s, 32 * s);
+            g.fill();
+            g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            g.lineWidth = 4 * s;
+            g.stroke();
+
+            // 繪製簡約白色拖吊車剪影
+            g.fillStyle = '#ffffff';
+            // 車台底板
+            roundRect(g, 118 * s, 224 * s, 220 * s, 24 * s, 8 * s);
+            g.fill();
+            // 車頭駕駛室
+            g.beginPath();
+            g.moveTo(318 * s, 248 * s);
+            g.lineTo(318 * s, 162 * s);
+            g.lineTo(372 * s, 162 * s);
+            g.lineTo(404 * s, 198 * s);
+            g.lineTo(404 * s, 248 * s);
+            g.closePath();
+            g.fill();
+
+            // 駕駛室車窗（深藍鏤空）
+            g.fillStyle = '#1e3a8a';
+            g.beginPath();
+            g.moveTo(334 * s, 176 * s);
+            g.lineTo(366 * s, 176 * s);
+            g.lineTo(388 * s, 200 * s);
+            g.lineTo(334 * s, 200 * s);
+            g.closePath();
+            g.fill();
+
+            // 拖車上的小轎車輪廓（亮金色點綴）
+            g.fillStyle = '#fbbf24';
+            g.beginPath();
+            g.moveTo(136 * s, 214 * s);
+            g.lineTo(156 * s, 178 * s);
+            g.lineTo(246 * s, 178 * s);
+            g.lineTo(276 * s, 214 * s);
+            g.closePath();
+            g.fill();
+            roundRect(g, 128 * s, 202 * s, 162 * s, 16 * s, 6 * s);
+            g.fill();
+
+            // 輪胎（白色外圈 + 深藍輪框）
+            const wheels = [168, 358];
+            wheels.forEach(wx => {
+                g.beginPath();
+                g.arc(wx * s, 258 * s, 26 * s, 0, Math.PI * 2);
+                g.fillStyle = '#ffffff';
+                g.fill();
+                g.beginPath();
+                g.arc(wx * s, 258 * s, 12 * s, 0, Math.PI * 2);
+                g.fillStyle = '#0f172a';
+                g.fill();
+            });
+            g.restore();
+
+            // 底部文字「勁順派車」
+            g.fillStyle = '#ffffff';
+            g.font = `700 ${74 * s}px "Noto Sans TC", -apple-system, sans-serif`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText('勁順派車', size / 2, 386 * s);
+
+            // 底部細副標
+            g.fillStyle = '#93c5fd';
+            g.font = `600 ${26 * s}px -apple-system, sans-serif`;
+            g.fillText('DISPATCH APP', size / 2, 448 * s);
+
+            return c.toDataURL('image/png');
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function initPWAAssets() {
+            try {
+                appIcon512DataUrl = generateAppIconDataURL(512);
+                const icon180 = generateAppIconDataURL(180);
+
+                document.getElementById('apple-touch-icon').href = icon180;
+                document.getElementById('favicon-link').href = icon180;
+                document.getElementById('header-app-icon').src = icon180;
+                document.getElementById('settings-app-icon').src = appIcon512DataUrl;
+
+                // 動態掛載 manifest.json Blob URL
+                const manifestObj = {
+                    name: '勁順汽車－電子拖車需求申請單',
+                    short_name: '勁順派車單',
+                    start_url: './index.html',
+                    display: 'standalone',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a',
+                    orientation: 'portrait-primary',
+                    icons: [
+                        { src: appIcon512DataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifestObj, null, 2)], { type: 'application/manifest+json' });
+                document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+            } catch (e) {
+                console.error('PWA assets init error:', e);
+            }
+        }
+
+        // 監聽 Android Chrome 原生安裝提示
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById('btn-pwa-install-native').classList.remove('hidden');
+        });
+
+        async function triggerNativeInstall() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('正在將勁順派車單安裝至桌面！', 'success');
+                }
+                deferredInstallPrompt = null;
+                document.getElementById('btn-pwa-install-native').classList.add('hidden');
+            } else {
+                switchTab('settings');
+                showToast('請依照下方步驟將 APP 加入手機桌面', 'info');
+            }
+        }
+
+        /* =========================================================
+           2. 狀態管理、草稿自動儲存與歷史紀錄
            ========================================================= */
         const STORAGE_KEYS = {
             salesSig: 'jinshun_saved_sig_sales',
-            managerSig: 'jinshun_saved_sig_manager'
+            managerSig: 'jinshun_saved_sig_manager',
+            draft: 'jinshun_dispatch_draft_v2',
+            history: 'jinshun_dispatch_history_v2',
+            autoDraft: 'jinshun_auto_draft_enabled'
         };
 
-        // 取得今日日期 YYYY-MM-DD
-        function getTodayISO() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
+        function getDateOffsetISO(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
         }
 
-        // 建立一筆空白派車資料
         function createEmptyRow() {
             return {
                 id: Date.now() + Math.random().toString(36).slice(2, 7),
@@ -537,54 +1033,195 @@
             };
         }
 
-        // 應用程式主要資料狀態
         const appState = {
-            applyDate: getTodayISO(),
+            applyDate: getDateOffsetISO(0),
             salesName: '',
             managerName: '',
             salesSig: '',
             managerSig: '',
-            rows: [
-                createEmptyRow(),
-                createEmptyRow(),
-                createEmptyRow(),
-                createEmptyRow()
-            ]
+            rows: [createEmptyRow()]
         };
 
-        // 手寫簽名板狀態
-        const sigState = {
-            currentRole: null, // 'sales' | 'manager'
-            isDrawing: false,
-            penColor: '#000000',
-            penWidth: 3.5,
-            strokes: [], // 儲存每一筆劃以支援復原
-            currentStroke: null
-        };
+        let autoDraftEnabled = true;
+
+        function saveDraft() {
+            if (!autoDraftEnabled) return;
+            try {
+                localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function loadDraft() {
+            try {
+                const enabledPref = localStorage.getItem(STORAGE_KEYS.autoDraft);
+                autoDraftEnabled = enabledPref !== 'false';
+                document.getElementById('toggle-auto-draft').checked = autoDraftEnabled;
+                document.getElementById('draft-status-badge').classList.toggle('hidden', !autoDraftEnabled);
+
+                if (!autoDraftEnabled) return;
+                const raw = localStorage.getItem(STORAGE_KEYS.draft);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.rows) && parsed.rows.length > 0) {
+                    appState.applyDate = parsed.applyDate || getDateOffsetISO(0);
+                    appState.salesName = parsed.salesName || '';
+                    appState.managerName = parsed.managerName || '';
+                    appState.salesSig = parsed.salesSig || '';
+                    appState.managerSig = parsed.managerSig || '';
+                    appState.rows = parsed.rows;
+                }
+            } catch (e) {}
+        }
+
+        function saveToHistory() {
+            try {
+                const list = getHistoryList();
+                const firstRow = appState.rows[0] || {};
+                const summaryModel = appState.rows.map(r => r.carModel).filter(Boolean).join('、') || '未填寫車型';
+                const summaryRoute = firstRow.route || '未填寫據點';
+
+                const record = {
+                    id: Date.now(),
+                    savedAt: new Date().toLocaleString('zh-TW', { hour12: false }),
+                    applyDate: appState.applyDate,
+                    summaryModel,
+                    summaryRoute,
+                    rowCount: appState.rows.length,
+                    data: JSON.parse(JSON.stringify(appState))
+                };
+
+                list.unshift(record);
+                // 最多保留 30 筆歷史紀錄
+                const trimmed = list.slice(0, 30);
+                localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(trimmed));
+                renderHistoryList();
+            } catch (e) {}
+        }
+
+        function getHistoryList() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.history);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('history-list');
+            const list = getHistoryList();
+            container.innerHTML = '';
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-slate-400 space-y-2">
+                        <div class="text-3xl">📂</div>
+                        <div class="text-sm font-medium">尚無歷史派車紀錄</div>
+                        <div class="text-xs">匯出或分享 PDF 後會自動保存在這裡</div>
+                    </div>
+                `;
+                return;
+            }
+
+            list.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex items-center justify-between gap-3';
+                el.innerHTML = `
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">${escapeHtml(formatDateDisplay(item.applyDate))}</span>
+                            <span class="text-xs text-slate-500">${item.rowCount} 台車</span>
+                        </div>
+                        <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.summaryModel)}</div>
+                        <div class="text-xs text-slate-500 truncate">${escapeHtml(item.summaryRoute)} · ${escapeHtml(item.savedAt)}</div>
+                    </div>
+                    <div class="flex flex-col gap-1.5 shrink-0">
+                        <button type="button" onclick="loadHistoryRecord(${item.id})"
+                            class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold active:scale-95 transition">
+                            載入重編
+                        </button>
+                        <button type="button" onclick="deleteHistoryRecord(${item.id})"
+                            class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-red-600 text-xs font-semibold active:scale-95 transition">
+                            刪除
+                        </button>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function loadHistoryRecord(id) {
+            const list = getHistoryList();
+            const found = list.find(item => item.id === id);
+            if (!found || !found.data) return;
+
+            Object.assign(appState, JSON.parse(JSON.stringify(found.data)));
+            syncInputsFromState();
+            saveDraft();
+            switchTab('form');
+            showToast('已載入歷史派車單，可直接修改', 'success');
+        }
+
+        function deleteHistoryRecord(id) {
+            const list = getHistoryList().filter(item => item.id !== id);
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(list));
+            renderHistoryList();
+            showToast('已刪除該筆紀錄', 'info');
+        }
 
         /* =========================================================
-           2. Toast 與自訂確認視窗
+           3. 分頁切換 (Bottom Tab Bar)
+           ========================================================= */
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.classList.toggle('text-blue-600', isActive);
+                btn.classList.toggle('text-slate-400', !isActive);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'instant' });
+
+            // 切換至紙本預覽時立即重繪並精準重算縮放比例，確保絕不隱藏或裁切
+            if (tabName === 'preview') {
+                renderPaperPreview();
+                requestAnimationFrame(() => {
+                    adjustPreviewScale();
+                    setTimeout(adjustPreviewScale, 60);
+                });
+            } else if (tabName === 'history') {
+                renderHistoryList();
+            } else if (tabName === 'settings') {
+                renderSettingsSavedSignatures();
+            }
+        }
+
+        /* =========================================================
+           4. Toast 與自訂確認視窗
            ========================================================= */
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const colors = {
-                info: 'bg-slate-800 text-white',
+                info: 'bg-slate-900/95 text-white',
                 success: 'bg-emerald-600 text-white',
                 error: 'bg-red-600 text-white'
             };
-            toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 opacity-0 translate-y-2`;
+            toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold transition-all duration-200 opacity-0 -translate-y-2`;
             toast.textContent = message;
             container.appendChild(toast);
 
             requestAnimationFrame(() => {
-                toast.classList.remove('opacity-0', 'translate-y-2');
+                toast.classList.remove('opacity-0', '-translate-y-2');
             });
 
             setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 220);
+            }, 2400);
         }
 
         let confirmCallback = null;
@@ -606,15 +1243,41 @@
             confirmCallback = null;
         });
 
-        function setLoading(show, text = '正在產生高解析度 PDF，請稍候...') {
-            const overlay = document.getElementById('loading-overlay');
+        function setLoading(show, text = '正在產生高解析度 PDF...') {
             document.getElementById('loading-text').textContent = text;
-            overlay.classList.toggle('hidden', !show);
+            document.getElementById('loading-overlay').classList.toggle('hidden', !show);
         }
 
         /* =========================================================
-           3. 卡片輸入區渲染與雙向同步
+           5. 卡片式表單輸入與快捷膠囊
            ========================================================= */
+        function setApplyDateOffset(days) {
+            const val = getDateOffsetISO(days);
+            appState.applyDate = val;
+            document.getElementById('input-apply-date').value = val;
+            saveDraft();
+            renderPaperPreview();
+        }
+
+        function setRowDateOffset(index, days) {
+            appState.rows[index].towDate = getDateOffsetISO(days);
+            saveDraft();
+            renderCards();
+            renderPaperPreview();
+        }
+
+        function applyQuickChip(index, field, value) {
+            if (field === 'isShowroom') {
+                appState.rows[index].isShowroom = true;
+                appState.rows[index].showroomText = value;
+            } else {
+                appState.rows[index][field] = value;
+            }
+            saveDraft();
+            renderCards();
+            renderPaperPreview();
+        }
+
         function renderCards() {
             const container = document.getElementById('cards-container');
             document.getElementById('row-count-badge').textContent = `${appState.rows.length} 筆`;
@@ -622,25 +1285,31 @@
 
             appState.rows.forEach((row, index) => {
                 const card = document.createElement('div');
-                card.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3';
+                card.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3';
                 card.innerHTML = `
                     <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
-                        <span class="text-sm font-bold text-slate-700">第 ${index + 1} 筆派車明細</span>
+                        <span class="text-sm font-bold text-slate-800">🚗 第 ${index + 1} 台車明細</span>
                         ${appState.rows.length > 1 ? `
                             <button type="button" onclick="deleteRow(${index})"
-                                class="text-xs font-semibold text-red-600 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50 transition">
+                                class="text-xs font-semibold text-red-600 px-2.5 py-1 rounded-lg bg-red-50 active:scale-95 transition">
                                 刪除
                             </button>
                         ` : ''}
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <!-- 拖車日期 -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">拖車日期</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-semibold text-slate-600">拖車日期</label>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="setRowDateOffset(${index}, 0)" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">今天</button>
+                                    <button type="button" onclick="setRowDateOffset(${index}, 1)" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">明天</button>
+                                </div>
+                            </div>
                             <input type="date" value="${escapeHtml(row.towDate)}"
                                 oninput="updateRowField(${index}, 'towDate', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
                         <!-- 契約編號 -->
@@ -648,22 +1317,29 @@
                             <label class="block text-xs font-semibold text-slate-600 mb-1">狀態－契約編號</label>
                             <input type="text" value="${escapeHtml(row.contractNo)}" placeholder="輸入契約編號"
                                 oninput="updateRowField(${index}, 'contractNo', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
-                        <!-- 擺放展車 -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">狀態－擺放展車</label>
+                        <!-- 擺放展車 / 狀態 -->
+                        <div class="sm:col-span-2">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-semibold text-slate-600">狀態－擺放展車</label>
+                                <div class="flex gap-1 overflow-x-auto no-scrollbar">
+                                    <button type="button" onclick="applyQuickChip(${index}, 'isShowroom', '')" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold whitespace-nowrap">✓ 擺放展車</button>
+                                    <button type="button" onclick="applyQuickChip(${index}, 'showroomText', '試乘車')" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold whitespace-nowrap">試乘車</button>
+                                    <button type="button" onclick="applyQuickChip(${index}, 'showroomText', '調撥')" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold whitespace-nowrap">調撥</button>
+                                </div>
+                            </div>
                             <div class="flex items-center gap-2">
-                                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-300 bg-white cursor-pointer shrink-0 select-none">
+                                <label class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 bg-white cursor-pointer shrink-0">
                                     <input type="checkbox" ${row.isShowroom ? 'checked' : ''}
                                         onchange="updateRowField(${index}, 'isShowroom', this.checked)"
                                         class="w-4 h-4 rounded text-blue-600">
-                                    <span class="text-xs font-semibold text-slate-700">✓</span>
+                                    <span class="text-xs font-bold text-slate-700">✓</span>
                                 </label>
-                                <input type="text" value="${escapeHtml(row.showroomText)}" placeholder="或自訂文字"
+                                <input type="text" value="${escapeHtml(row.showroomText)}" placeholder="勾選 ✓ 或輸入狀態文字"
                                     oninput="updateRowField(${index}, 'showroomText', this.value)"
-                                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                             </div>
                         </div>
 
@@ -672,39 +1348,45 @@
                             <label class="block text-xs font-semibold text-slate-600 mb-1">車型</label>
                             <input type="text" value="${escapeHtml(row.carModel)}" placeholder="例如：CR-V / HR-V"
                                 oninput="updateRowField(${index}, 'carModel', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
                         <!-- 顏色 -->
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">顏色</label>
-                            <input type="text" value="${escapeHtml(row.color)}" placeholder="例如：白 / 黑"
+                            <input type="text" value="${escapeHtml(row.color)}" placeholder="例如：白 / 黑 / 灰"
                                 oninput="updateRowField(${index}, 'color', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
                         <!-- 車身 -->
-                        <div>
+                        <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">車身（車身號碼）</label>
                             <input type="text" value="${escapeHtml(row.vin)}" placeholder="輸入車身號碼"
                                 oninput="updateRowField(${index}, 'vin', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
                         <!-- 起~訖程據點 -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">起~訖程據點</label>
-                            <input type="text" value="${escapeHtml(row.route)}" placeholder="例如：總部 ~ 高雄所"
+                        <div class="sm:col-span-2">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-semibold text-slate-600">起~訖程據點</label>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="applyQuickChip(${index}, 'route', '總部 → 高雄所')" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">總部→高雄</button>
+                                    <button type="button" onclick="applyQuickChip(${index}, 'route', '高雄所 → 總部')" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">高雄→總部</button>
+                                </div>
+                            </div>
+                            <input type="text" value="${escapeHtml(row.route)}" placeholder="例如：總部 → 高雄所"
                                 oninput="updateRowField(${index}, 'route', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
                         <!-- 拖車公司 -->
-                        <div>
+                        <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">拖車公司</label>
                             <input type="text" value="${escapeHtml(row.towCompany)}" placeholder="輸入拖車公司名稱"
                                 oninput="updateRowField(${index}, 'towCompany', this.value)"
-                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                     </div>
                 `;
@@ -714,12 +1396,14 @@
 
         function updateRowField(index, field, value) {
             appState.rows[index][field] = value;
+            saveDraft();
             renderPaperPreview();
         }
 
         function deleteRow(index) {
             if (appState.rows.length <= 1) return;
             appState.rows.splice(index, 1);
+            saveDraft();
             renderCards();
             renderPaperPreview();
         }
@@ -739,13 +1423,12 @@
         }
 
         /* =========================================================
-           4. 紙本即時預覽渲染與自適應縮放
+           6. 紙本 1:1 渲染與自適應縮放 (ResizeObserver 保障)
            ========================================================= */
         function renderPaperPreview() {
-            // 申請日
             document.getElementById('sheet-apply-date').textContent = formatDateDisplay(appState.applyDate);
 
-            // 業代（文字 + 簽名圖）
+            // 業代
             const salesArea = document.getElementById('sheet-sales-area');
             salesArea.innerHTML = '';
             if (appState.salesName.trim()) {
@@ -761,7 +1444,7 @@
                 salesArea.appendChild(img);
             }
 
-            // 所長（文字 + 簽名圖）
+            // 所長
             const managerArea = document.getElementById('sheet-manager-area');
             managerArea.innerHTML = '';
             if (appState.managerName.trim()) {
@@ -777,11 +1460,13 @@
                 managerArea.appendChild(img);
             }
 
-            // 表格資料列
+            // 表格列（至少維持 4 列視覺高度，還原紙本比例）
             const tbody = document.getElementById('sheet-tbody');
             tbody.innerHTML = '';
-            appState.rows.forEach(row => {
-                // 組合擺放展車顯示內容
+            const minRows = Math.max(4, appState.rows.length);
+
+            for (let i = 0; i < minRows; i++) {
+                const row = appState.rows[i] || createEmptyRow();
                 let showroomDisplay = '';
                 if (row.isShowroom && row.showroomText.trim()) {
                     showroomDisplay = `✓ ${row.showroomText.trim()}`;
@@ -803,35 +1488,41 @@
                     <td>${escapeHtml(row.towCompany)}</td>
                 `;
                 tbody.appendChild(tr);
-            });
+            }
 
-            // 更新縮放高度
             requestAnimationFrame(adjustPreviewScale);
         }
 
-        // 自動縮放預覽區以符合手機／平板／電腦螢幕寬度
         function adjustPreviewScale() {
             const viewport = document.getElementById('preview-viewport');
             const sizeBox = document.getElementById('preview-size-box');
             const wrapper = document.getElementById('preview-scale-wrapper');
             const sheet = document.getElementById('print-sheet');
             if (!viewport || !sizeBox || !wrapper || !sheet) return;
+            if (viewport.clientWidth === 0) return; // 隱藏分頁時不重算
 
-            const availableWidth = Math.max(200, viewport.clientWidth - 24); // 扣除左右 padding
+            const availableWidth = Math.max(200, viewport.clientWidth - 24);
             const sheetWidth = 1120;
             const scale = Math.min(1, availableWidth / sheetWidth);
-            const sheetHeight = sheet.scrollHeight || sheet.offsetHeight || 560;
+            const sheetHeight = sheet.scrollHeight || sheet.offsetHeight || 580;
 
             wrapper.style.transform = `scale(${scale})`;
             sizeBox.style.width = `${Math.floor(sheetWidth * scale)}px`;
             sizeBox.style.height = `${Math.ceil(sheetHeight * scale)}px`;
         }
 
-        window.addEventListener('resize', adjustPreviewScale);
-
         /* =========================================================
-           5. 高 DPI 手寫簽名板（支援觸控、手寫筆、滑鼠）
+           7. Bottom Sheet 高解析手寫簽名板
            ========================================================= */
+        const sigState = {
+            currentRole: null,
+            isDrawing: false,
+            penColor: '#000000',
+            penWidth: 3.5,
+            strokes: [],
+            currentStroke: null
+        };
+
         const canvas = document.getElementById('signature-canvas');
         const ctx = canvas.getContext('2d');
 
@@ -849,21 +1540,35 @@
             sigState.strokes = [];
             sigState.currentStroke = null;
 
-            const title = role === 'sales' ? '業代手寫簽名板' : '所長手寫簽名板';
-            document.getElementById('sig-modal-title').textContent = title;
+            document.getElementById('sig-modal-title').textContent = role === 'sales' ? '業代手寫簽名板' : '所長手寫簽名板';
             document.getElementById('remember-sig-checkbox').checked = false;
-            document.getElementById('signature-modal').classList.remove('hidden');
 
-            // 等待 Modal 顯示後再計算畫布尺寸
+            const modal = document.getElementById('signature-modal');
+            const backdrop = document.getElementById('sig-backdrop');
+            const panel = document.getElementById('sig-panel');
+
+            modal.classList.remove('hidden');
             requestAnimationFrame(() => {
-                resizeSignatureCanvas();
-                clearCanvas();
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('translate-y-full');
+                setTimeout(() => {
+                    resizeSignatureCanvas();
+                    clearCanvas();
+                }, 60);
             });
         }
 
         function closeSignatureModal() {
-            document.getElementById('signature-modal').classList.add('hidden');
-            sigState.currentRole = null;
+            const modal = document.getElementById('signature-modal');
+            const backdrop = document.getElementById('sig-backdrop');
+            const panel = document.getElementById('sig-panel');
+
+            backdrop.classList.add('opacity-0');
+            panel.classList.add('translate-y-full');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                sigState.currentRole = null;
+            }, 260);
         }
 
         function setPenColor(color, btnEl) {
@@ -882,21 +1587,17 @@
 
         function getPointerPos(e) {
             const rect = canvas.getBoundingClientRect();
-            return {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top
-            };
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
         }
 
         canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             canvas.setPointerCapture(e.pointerId);
             sigState.isDrawing = true;
-            const pos = getPointerPos(e);
             sigState.currentStroke = {
                 color: sigState.penColor,
                 width: sigState.penWidth,
-                points: [pos]
+                points: [getPointerPos(e)]
             };
             sigState.strokes.push(sigState.currentStroke);
             redrawAllStrokes();
@@ -905,19 +1606,13 @@
         canvas.addEventListener('pointermove', (e) => {
             if (!sigState.isDrawing || !sigState.currentStroke) return;
             e.preventDefault();
-            const pos = getPointerPos(e);
-            sigState.currentStroke.points.push(pos);
+            sigState.currentStroke.points.push(getPointerPos(e));
             redrawAllStrokes();
         });
 
-        function endDrawing(e) {
-            if (!sigState.isDrawing) return;
-            sigState.isDrawing = false;
-            sigState.currentStroke = null;
-        }
-
-        canvas.addEventListener('pointerup', endDrawing);
-        canvas.addEventListener('pointercancel', endDrawing);
+        const stopDraw = () => { sigState.isDrawing = false; sigState.currentStroke = null; };
+        canvas.addEventListener('pointerup', stopDraw);
+        canvas.addEventListener('pointercancel', stopDraw);
 
         function redrawAllStrokes() {
             const rect = canvas.getBoundingClientRect();
@@ -941,9 +1636,7 @@
                     for (let i = 1; i < stroke.points.length; i++) {
                         const prev = stroke.points[i - 1];
                         const curr = stroke.points[i];
-                        const midX = (prev.x + curr.x) / 2;
-                        const midY = (prev.y + curr.y) / 2;
-                        ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+                        ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
                     }
                     const last = stroke.points[stroke.points.length - 1];
                     ctx.lineTo(last.x, last.y);
@@ -965,26 +1658,22 @@
             redrawAllStrokes();
         }
 
-        // 自動裁切簽名多餘白邊，讓簽名放入紙本表格時比例更漂亮
         function exportTrimmedSignatureDataURL() {
             if (sigState.strokes.length === 0) return '';
-
-            const tempCanvas = document.createElement('canvas');
             const w = canvas.width;
             const h = canvas.height;
+            const tempCanvas = document.createElement('canvas');
             tempCanvas.width = w;
             tempCanvas.height = h;
             const tCtx = tempCanvas.getContext('2d');
             tCtx.drawImage(canvas, 0, 0);
 
             const imgData = tCtx.getImageData(0, 0, w, h).data;
-            let minX = w, minY = h, maxX = 0, maxY = 0;
-            let found = false;
+            let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
 
             for (let y = 0; y < h; y++) {
                 for (let x = 0; x < w; x++) {
-                    const alpha = imgData[(y * w + x) * 4 + 3];
-                    if (alpha > 10) {
+                    if (imgData[(y * w + x) * 4 + 3] > 10) {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
                         if (y < minY) minY = y;
@@ -993,7 +1682,6 @@
                     }
                 }
             }
-
             if (!found) return '';
 
             const pad = 16;
@@ -1015,22 +1703,18 @@
                 showToast('請先在畫布上簽名', 'error');
                 return;
             }
-
             const role = sigState.currentRole;
             const shouldRemember = document.getElementById('remember-sig-checkbox').checked;
 
             if (role === 'sales') {
                 appState.salesSig = dataUrl;
-                if (shouldRemember) {
-                    try { localStorage.setItem(STORAGE_KEYS.salesSig, dataUrl); } catch (e) {}
-                }
+                if (shouldRemember) { try { localStorage.setItem(STORAGE_KEYS.salesSig, dataUrl); } catch (e) {} }
             } else if (role === 'manager') {
                 appState.managerSig = dataUrl;
-                if (shouldRemember) {
-                    try { localStorage.setItem(STORAGE_KEYS.managerSig, dataUrl); } catch (e) {}
-                }
+                if (shouldRemember) { try { localStorage.setItem(STORAGE_KEYS.managerSig, dataUrl); } catch (e) {} }
             }
 
+            saveDraft();
             updateSignaturePreviewBoxes();
             checkSavedSignatures();
             renderPaperPreview();
@@ -1042,22 +1726,19 @@
             const salesBox = document.getElementById('preview-box-sales');
             const managerBox = document.getElementById('preview-box-manager');
 
-            if (appState.salesSig) {
-                salesBox.innerHTML = `<img src="${appState.salesSig}" class="max-h-20 max-w-full object-contain" alt="業代簽名預覽">`;
-            } else {
-                salesBox.innerHTML = `<span class="text-xs text-slate-400">點擊開啟業代手寫簽名板</span>`;
-            }
+            salesBox.innerHTML = appState.salesSig
+                ? `<img src="${appState.salesSig}" class="max-h-20 max-w-full object-contain" alt="業代簽名">`
+                : `<span class="text-xs text-slate-400">點擊開啟手寫簽名板</span>`;
 
-            if (appState.managerSig) {
-                managerBox.innerHTML = `<img src="${appState.managerSig}" class="max-h-20 max-w-full object-contain" alt="所長簽名預覽">`;
-            } else {
-                managerBox.innerHTML = `<span class="text-xs text-slate-400">點擊開啟所長手寫簽名板</span>`;
-            }
+            managerBox.innerHTML = appState.managerSig
+                ? `<img src="${appState.managerSig}" class="max-h-20 max-w-full object-contain" alt="所長簽名">`
+                : `<span class="text-xs text-slate-400">點擊開啟手寫簽名板</span>`;
         }
 
         function clearRoleSignature(role) {
             if (role === 'sales') appState.salesSig = '';
             if (role === 'manager') appState.managerSig = '';
+            saveDraft();
             updateSignaturePreviewBoxes();
             renderPaperPreview();
             showToast('已清除簽名', 'info');
@@ -1065,10 +1746,8 @@
 
         function checkSavedSignatures() {
             try {
-                const hasSales = !!localStorage.getItem(STORAGE_KEYS.salesSig);
-                const hasManager = !!localStorage.getItem(STORAGE_KEYS.managerSig);
-                document.getElementById('btn-load-sales').classList.toggle('hidden', !hasSales);
-                document.getElementById('btn-load-manager').classList.toggle('hidden', !hasManager);
+                document.getElementById('btn-load-sales').classList.toggle('hidden', !localStorage.getItem(STORAGE_KEYS.salesSig));
+                document.getElementById('btn-load-manager').classList.toggle('hidden', !localStorage.getItem(STORAGE_KEYS.managerSig));
             } catch (e) {}
         }
 
@@ -1079,27 +1758,47 @@
                 if (saved) {
                     if (role === 'sales') appState.salesSig = saved;
                     if (role === 'manager') appState.managerSig = saved;
+                    saveDraft();
                     updateSignaturePreviewBoxes();
                     renderPaperPreview();
                     showToast('已套用本機記憶簽名', 'success');
                 }
-            } catch (e) {
-                showToast('無法讀取本機記憶', 'error');
-            }
+            } catch (e) {}
+        }
+
+        function renderSettingsSavedSignatures() {
+            try {
+                const sSales = localStorage.getItem(STORAGE_KEYS.salesSig);
+                const sMgr = localStorage.getItem(STORAGE_KEYS.managerSig);
+                document.getElementById('settings-saved-sales').innerHTML = sSales
+                    ? `<img src="${sSales}" class="max-h-14 object-contain" alt="記憶業代簽名">`
+                    : `<span class="text-xs text-slate-400">尚未記憶</span>`;
+                document.getElementById('settings-saved-manager').innerHTML = sMgr
+                    ? `<img src="${sMgr}" class="max-h-14 object-contain" alt="記憶所長簽名">`
+                    : `<span class="text-xs text-slate-400">尚未記憶</span>`;
+            } catch (e) {}
+        }
+
+        function deleteSavedSignature(role) {
+            try {
+                localStorage.removeItem(role === 'sales' ? STORAGE_KEYS.salesSig : STORAGE_KEYS.managerSig);
+                checkSavedSignatures();
+                renderSettingsSavedSignatures();
+                showToast('已刪除本機記憶簽名', 'info');
+            } catch (e) {}
         }
 
         /* =========================================================
-           6. 高解析度圖片化與 PDF 匯出 / 分享
+           8. 高解析圖片化與 A4 橫式 PDF 匯出 / 分享
            ========================================================= */
         function getExportFileName(ext) {
-            const dateStr = (appState.applyDate || getTodayISO()).replace(/-/g, '');
+            const dateStr = (appState.applyDate || getDateOffsetISO(0)).replace(/-/g, '');
             return `勁順汽車_拖車需求申請單_${dateStr}.${ext}`;
         }
 
-        // 將 #print-sheet 以固定寬度、高解析度渲染為 Canvas（不受手機縮放影響）
         async function captureSheetCanvas() {
+            renderPaperPreview();
             const sheet = document.getElementById('print-sheet');
-            // 複製一份到畫面外以原始 1120px 無縮放狀態擷取，確保絕不跑版
             const clone = sheet.cloneNode(true);
             clone.style.position = 'fixed';
             clone.style.left = '-9999px';
@@ -1110,7 +1809,7 @@
             document.body.appendChild(clone);
 
             try {
-                const renderedCanvas = await html2canvas(clone, {
+                return await html2canvas(clone, {
                     scale: 2.5,
                     useCORS: true,
                     backgroundColor: '#ffffff',
@@ -1118,35 +1817,27 @@
                     width: 1120,
                     windowWidth: 1120
                 });
-                return renderedCanvas;
             } finally {
                 document.body.removeChild(clone);
             }
         }
 
-        // 產生 A4 橫式 PDF 物件（內部為高解析靜態圖片）
         async function generatePdfDocument() {
             const sheetCanvas = await captureSheetCanvas();
             const imgData = sheetCanvas.toDataURL('image/png', 1.0);
 
             const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF({
-                orientation: 'landscape',
-                unit: 'mm',
-                format: 'a4'
-            });
+            const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
-            const pageWidth = pdf.internal.pageSize.getWidth();   // 297 mm
-            const pageHeight = pdf.internal.pageSize.getHeight(); // 210 mm
-            const margin = 10; // 四周留白 10mm
-
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 10;
             const maxW = pageWidth - margin * 2;
             const maxH = pageHeight - margin * 2;
             const imgRatio = sheetCanvas.width / sheetCanvas.height;
 
             let renderW = maxW;
             let renderH = renderW / imgRatio;
-
             if (renderH > maxH) {
                 renderH = maxH;
                 renderW = renderH * imgRatio;
@@ -1159,13 +1850,13 @@
             return pdf;
         }
 
-        // 匯出 PDF 檔
         document.getElementById('btn-export-pdf').addEventListener('click', async () => {
-            setLoading(true, '正在產生高解析度 PDF 檔案...');
+            setLoading(true, '正在產生高解析度 PDF...');
             try {
                 const pdf = await generatePdfDocument();
                 const fileName = getExportFileName('pdf');
                 pdf.save(fileName);
+                saveToHistory();
                 showToast(`已下載 ${fileName}`, 'success');
             } catch (err) {
                 console.error(err);
@@ -1175,7 +1866,6 @@
             }
         });
 
-        // 直接分享 PDF（Web Share API，不支援則自動改為下載）
         document.getElementById('btn-share-pdf').addEventListener('click', async () => {
             setLoading(true, '正在準備 PDF 分享檔案...');
             try {
@@ -1183,7 +1873,7 @@
                 const fileName = getExportFileName('pdf');
                 const pdfBlob = pdf.output('blob');
                 const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-
+                saveToHistory();
                 setLoading(false);
 
                 if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
@@ -1195,17 +1885,16 @@
                     showToast('已開啟分享選單', 'success');
                 } else {
                     pdf.save(fileName);
-                    showToast('此瀏覽器不支援直接分享檔案，已自動為您下載 PDF', 'info');
+                    showToast('此瀏覽器不支援直接分享，已自動下載 PDF', 'info');
                 }
             } catch (err) {
                 setLoading(false);
-                if (err && err.name === 'AbortError') return; // 使用者取消分享
+                if (err && err.name === 'AbortError') return;
                 console.error(err);
-                showToast('分享過程發生錯誤，請改用「匯出 PDF 檔」', 'error');
+                showToast('分享失敗，請改用「下載 PDF 檔」', 'error');
             }
         });
 
-        // 另存圖片 (PNG)
         document.getElementById('btn-export-png').addEventListener('click', async () => {
             setLoading(true, '正在產生高解析度 PNG 圖片...');
             try {
@@ -1214,6 +1903,7 @@
                 link.download = getExportFileName('png');
                 link.href = sheetCanvas.toDataURL('image/png', 1.0);
                 link.click();
+                saveToHistory();
                 showToast('已下載高解析 PNG 圖片', 'success');
             } catch (err) {
                 console.error(err);
@@ -1224,77 +1914,231 @@
         });
 
         /* =========================================================
-           7. 事件綁定與啟動
+           9. 部署檔案下載與所有事件綁定
            ========================================================= */
+        function dataURLToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mime = parts[0].match(/:(.*?);/)[1];
+            const bin = atob(parts[1]);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) {
+                arr[i] = bin.charCodeAt(i);
+            }
+            return new Blob([arr], { type: mime });
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(() => {
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }, 1000);
+        }
+
+        function closeAssetModal() {
+            document.getElementById('asset-export-modal').classList.add('hidden');
+        }
+
+        function openIconExportModal() {
+            const dataUrl = appIcon512DataUrl || generateAppIconDataURL(512);
+            const blob = dataURLToBlob(dataUrl);
+
+            // 先嘗試直接觸發 Blob 下載
+            triggerBlobDownload(blob, 'icon-512.png');
+
+            // 同時開啟檢視視窗作為備案（避免預覽環境或 iOS 阻擋自動下載）
+            document.getElementById('asset-modal-title').textContent = '取得 icon-512.png 桌面圖示';
+            document.getElementById('asset-modal-desc').textContent =
+                '已嘗試自動下載 icon-512.png。若您在預覽視窗或手機上看不到下載檔案，可直接長按（或按右鍵）儲存下方 512×512 高解析圖片，並命名為 icon-512.png。';
+
+            document.getElementById('asset-modal-img').src = dataUrl;
+            document.getElementById('asset-modal-img-wrap').classList.remove('hidden');
+            document.getElementById('asset-modal-text-wrap').classList.add('hidden');
+
+            const primaryBtn = document.getElementById('asset-modal-primary-btn');
+            primaryBtn.textContent = '📥 再次下載 PNG';
+            primaryBtn.onclick = () => {
+                triggerBlobDownload(blob, 'icon-512.png');
+                showToast('已送出 icon-512.png 下載指令', 'info');
+            };
+
+            const secondaryBtn = document.getElementById('asset-modal-secondary-btn');
+            secondaryBtn.textContent = '📤 分享／存至相簿';
+            secondaryBtn.onclick = async () => {
+                try {
+                    const file = new File([blob], 'icon-512.png', { type: 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], title: 'icon-512.png' });
+                        showToast('已開啟系統分享／儲存選單', 'success');
+                    } else {
+                        showToast('請直接長按或右鍵另存上方圖片', 'info');
+                    }
+                } catch (err) {
+                    if (err && err.name !== 'AbortError') {
+                        showToast('請直接長按或右鍵另存上方圖片', 'info');
+                    }
+                }
+            };
+
+            document.getElementById('asset-export-modal').classList.remove('hidden');
+        }
+
+        function openManifestExportModal() {
+            const manifestDeploy = {
+                name: '勁順汽車－電子拖車需求申請單',
+                short_name: '勁順派車單',
+                start_url: './index.html',
+                display: 'standalone',
+                background_color: '#0f172a',
+                theme_color: '#0f172a',
+                orientation: 'portrait-primary',
+                icons: [
+                    { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                ]
+            };
+            const jsonText = JSON.stringify(manifestDeploy, null, 2);
+            const blob = new Blob([jsonText], { type: 'application/json' });
+
+            // 先嘗試直接觸發 Blob 下載
+            triggerBlobDownload(blob, 'manifest.json');
+
+            // 同時開啟檢視視窗提供一鍵複製
+            document.getElementById('asset-modal-title').textContent = '取得 manifest.json 設定檔';
+            document.getElementById('asset-modal-desc').textContent =
+                '已嘗試自動下載 manifest.json。若預覽視窗阻擋下載，可點擊下方「複製 JSON 內容」，自行建立名為 manifest.json 的檔案貼上即可。';
+
+            document.getElementById('asset-modal-img-wrap').classList.add('hidden');
+            document.getElementById('asset-modal-text-wrap').classList.remove('hidden');
+            document.getElementById('asset-modal-textarea').value = jsonText;
+
+            const primaryBtn = document.getElementById('asset-modal-primary-btn');
+            primaryBtn.textContent = '📥 再次下載 JSON';
+            primaryBtn.onclick = () => {
+                triggerBlobDownload(blob, 'manifest.json');
+                showToast('已送出 manifest.json 下載指令', 'info');
+            };
+
+            const secondaryBtn = document.getElementById('asset-modal-secondary-btn');
+            secondaryBtn.textContent = '📋 複製 JSON 內容';
+            secondaryBtn.onclick = () => {
+                const ta = document.getElementById('asset-modal-textarea');
+                ta.focus();
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('已複製 manifest.json 內容！', 'success');
+                } catch (e) {
+                    showToast('請手動全選上方文字複製', 'info');
+                }
+            };
+
+            document.getElementById('asset-export-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('btn-download-icon').addEventListener('click', openIconExportModal);
+        document.getElementById('btn-download-manifest').addEventListener('click', openManifestExportModal);
+
+        document.getElementById('btn-top-install').addEventListener('click', triggerNativeInstall);
+        document.getElementById('btn-pwa-install-native').addEventListener('click', triggerNativeInstall);
+
         document.getElementById('input-apply-date').addEventListener('input', (e) => {
             appState.applyDate = e.target.value;
+            saveDraft();
             renderPaperPreview();
         });
 
         document.getElementById('input-sales-name').addEventListener('input', (e) => {
             appState.salesName = e.target.value;
+            saveDraft();
             renderPaperPreview();
         });
 
         document.getElementById('input-manager-name').addEventListener('input', (e) => {
             appState.managerName = e.target.value;
+            saveDraft();
             renderPaperPreview();
         });
 
         document.getElementById('btn-add-row').addEventListener('click', () => {
             appState.rows.push(createEmptyRow());
+            saveDraft();
             renderCards();
             renderPaperPreview();
         });
 
+        document.getElementById('toggle-auto-draft').addEventListener('change', (e) => {
+            autoDraftEnabled = e.target.checked;
+            localStorage.setItem(STORAGE_KEYS.autoDraft, String(autoDraftEnabled));
+            document.getElementById('draft-status-badge').classList.toggle('hidden', !autoDraftEnabled);
+            if (autoDraftEnabled) saveDraft();
+            showToast(autoDraftEnabled ? '已開啟自動儲存草稿' : '已關閉自動儲存草稿', 'info');
+        });
+
         document.getElementById('btn-reset-form').addEventListener('click', () => {
             showConfirmModal(
-                '確定清空表單？',
-                '這將清除所有已填寫的派車明細與目前簽名（已記憶在本機的簽名不會被刪除）。',
+                '確定清空目前表單？',
+                '這將清除已填寫的派車明細與目前簽名（歷史紀錄與已記憶在本機的簽名不會被刪除）。',
                 () => {
-                    appState.applyDate = getTodayISO();
+                    appState.applyDate = getDateOffsetISO(0);
                     appState.salesName = '';
                     appState.managerName = '';
                     appState.salesSig = '';
                     appState.managerSig = '';
-                    appState.rows = [
-                        createEmptyRow(),
-                        createEmptyRow(),
-                        createEmptyRow(),
-                        createEmptyRow()
-                    ];
-
-                    document.getElementById('input-apply-date').value = appState.applyDate;
-                    document.getElementById('input-sales-name').value = '';
-                    document.getElementById('input-manager-name').value = '';
-
-                    updateSignaturePreviewBoxes();
-                    renderCards();
-                    renderPaperPreview();
+                    appState.rows = [createEmptyRow()];
+                    syncInputsFromState();
+                    saveDraft();
                     showToast('表單已清空', 'info');
                 }
             );
         });
 
-        // 頁面初始化
-        window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('btn-clear-history').addEventListener('click', () => {
+            showConfirmModal(
+                '確定清空所有歷史紀錄？',
+                '清空後將無法復原過去儲存的派車單紀錄。',
+                () => {
+                    localStorage.removeItem(STORAGE_KEYS.history);
+                    renderHistoryList();
+                    showToast('歷史紀錄已清空', 'info');
+                }
+            );
+        });
+
+        function syncInputsFromState() {
             document.getElementById('input-apply-date').value = appState.applyDate;
-            checkSavedSignatures();
+            document.getElementById('input-sales-name').value = appState.salesName;
+            document.getElementById('input-manager-name').value = appState.managerName;
             updateSignaturePreviewBoxes();
             renderCards();
             renderPaperPreview();
+        }
 
-            // 監聽預覽容器寬度變化，確保側邊預覽或旋轉螢幕時即時重算
+        /* =========================================================
+           10. 啟動初始化
+           ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            initPWAAssets();
+            loadDraft();
+            syncInputsFromState();
+            checkSavedSignatures();
+            renderHistoryList();
+
+            // 監聽預覽容器寬度變化，確保任何裝置旋轉或切換視窗時完美縮放置中
             const viewport = document.getElementById('preview-viewport');
             if (viewport && typeof ResizeObserver !== 'undefined') {
                 new ResizeObserver(() => adjustPreviewScale()).observe(viewport);
             }
+            window.addEventListener('resize', adjustPreviewScale);
             if (document.fonts && document.fonts.ready) {
                 document.fonts.ready.then(adjustPreviewScale);
             }
         });
-
-        window.addEventListener('load', adjustPreviewScale);
     </script>
 </body>
 </html>
