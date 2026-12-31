@@ -494,22 +494,22 @@
 
             <!-- 醒目匯出與分享按鈕組 -->
             <div class="space-y-2.5">
-                <button type="button" id="btn-share-pdf"
+                <button type="button" id="btn-share-jpeg"
                     class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
-                    <span>直接分享 PDF（傳送至 LINE）</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span>🖼️ 分享／存成 JPEG 圖片（傳送至 LINE）</span>
                 </button>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" id="btn-export-pdf"
+                    <button type="button" id="btn-share-pdf"
                         class="py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                        <span>分享 PDF</span>
+                    </button>
+                    <button type="button" id="btn-export-pdf"
+                        class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         <span>下載 PDF 檔</span>
-                    </button>
-                    <button type="button" id="btn-export-png"
-                        class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        <span>下載 PNG 圖片</span>
                     </button>
                 </div>
             </div>
@@ -814,6 +814,40 @@
                 <button type="button" id="asset-modal-secondary-btn"
                     class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition">
                     分享／儲存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JPEG 派車單圖片預覽與備用儲存 Modal（支援傳 LINE / 長按存圖 / 下載 .jpg） -->
+    <div id="jpeg-export-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 shrink-0">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">🖼️ 派車單 JPEG 圖片已產生</h3>
+                    <p id="jpeg-modal-filename" class="text-[11px] text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeJpegModal()"
+                    class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-sm font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <div class="bg-slate-100 border border-slate-200 rounded-xl p-2.5 overflow-auto flex-1 flex flex-col items-center justify-center gap-2">
+                <img id="jpeg-modal-img" src="" alt="勁順派車單 JPEG" class="w-full h-auto max-h-[52vh] object-contain rounded-lg shadow-sm bg-white select-auto">
+                <span class="text-[11px] font-semibold text-blue-700 text-center">
+                    👆 手機可直接長按上方圖片儲存或轉傳 LINE ｜ 電腦請按右鍵 → 另存圖片
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1 shrink-0">
+                <button type="button" id="jpeg-modal-share-btn"
+                    class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                    📤 再次呼叫分享 (LINE)
+                </button>
+                <button type="button" id="jpeg-modal-download-btn"
+                    class="py-3 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                    📥 下載 .jpg 檔案
                 </button>
             </div>
         </div>
@@ -1793,6 +1827,9 @@
            ========================================================= */
         function getExportFileName(ext) {
             const dateStr = (appState.applyDate || getDateOffsetISO(0)).replace(/-/g, '');
+            if (ext === 'jpg' || ext === 'jpeg') {
+                return `勁順派車單_${dateStr}.jpg`;
+            }
             return `勁順汽車_拖車需求申請單_${dateStr}.${ext}`;
         }
 
@@ -1895,22 +1932,102 @@
             }
         });
 
-        document.getElementById('btn-export-png').addEventListener('click', async () => {
-            setLoading(true, '正在產生高解析度 PNG 圖片...');
-            try {
-                const sheetCanvas = await captureSheetCanvas();
-                const link = document.createElement('a');
-                link.download = getExportFileName('png');
-                link.href = sheetCanvas.toDataURL('image/png', 1.0);
-                link.click();
-                saveToHistory();
-                showToast('已下載高解析 PNG 圖片', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('產生圖片失敗，請稍後再試', 'error');
-            } finally {
-                setLoading(false);
+        let currentJpegPayload = null;
+
+        async function generateJpegExportData() {
+            const sheetCanvas = await captureSheetCanvas();
+            // 加上純白留白邊框，確保傳到 LINE 時四周乾淨不貼邊、無黑底
+            const pad = 40;
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = sheetCanvas.width + pad * 2;
+            outCanvas.height = sheetCanvas.height + pad * 2;
+            const outCtx = outCanvas.getContext('2d');
+            outCtx.fillStyle = '#ffffff';
+            outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+            outCtx.drawImage(sheetCanvas, pad, pad);
+
+            const dataUrl = outCanvas.toDataURL('image/jpeg', 0.95);
+            const blob = dataURLToBlob(dataUrl);
+            const fileName = getExportFileName('jpg');
+            const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+            return { dataUrl, blob, file, fileName };
+        }
+
+        function openJpegModal(payload) {
+            currentJpegPayload = payload;
+            document.getElementById('jpeg-modal-filename').textContent = payload.fileName;
+            document.getElementById('jpeg-modal-img').src = payload.dataUrl;
+            document.getElementById('jpeg-export-modal').classList.remove('hidden');
+        }
+
+        function closeJpegModal() {
+            document.getElementById('jpeg-export-modal').classList.add('hidden');
+        }
+
+        async function tryShareJpegFile(payload) {
+            if (navigator.canShare && navigator.canShare({ files: [payload.file] })) {
+                await navigator.share({
+                    files: [payload.file],
+                    title: '勁順汽車派車單',
+                    text: `勁順汽車拖車需求申請單（${formatDateDisplay(appState.applyDate)}）`
+                });
+                return true;
             }
+            return false;
+        }
+
+        document.getElementById('btn-share-jpeg').addEventListener('click', async () => {
+            setLoading(true, '正在產生高解析度 JPEG 圖片...');
+            try {
+                const payload = await generateJpegExportData();
+                saveToHistory();
+                setLoading(false);
+
+                try {
+                    const shared = await tryShareJpegFile(payload);
+                    if (shared) {
+                        showToast('已開啟分享選單（JPEG 圖片）', 'success');
+                    } else {
+                        // 不支援原生檔案分享時，開啟預覽視窗並嘗試自動下載
+                        openJpegModal(payload);
+                        triggerBlobDownload(payload.blob, payload.fileName);
+                        showToast('已產生 JPEG 圖片，可長按儲存或下載', 'info');
+                    }
+                } catch (shareErr) {
+                    // 使用者取消分享或系統分享失敗時，開啟備用預覽視窗
+                    openJpegModal(payload);
+                    if (shareErr && shareErr.name !== 'AbortError') {
+                        showToast('無法直接喚起分享，請使用下方按鈕儲存', 'info');
+                    }
+                }
+            } catch (err) {
+                setLoading(false);
+                console.error(err);
+                showToast('產生 JPEG 圖片失敗，請稍後再試', 'error');
+            }
+        });
+
+        document.getElementById('jpeg-modal-share-btn').addEventListener('click', async () => {
+            if (!currentJpegPayload) return;
+            try {
+                const shared = await tryShareJpegFile(currentJpegPayload);
+                if (shared) {
+                    showToast('已開啟分享選單', 'success');
+                } else {
+                    showToast('此瀏覽器不支援直接分享，請點「下載 .jpg 檔案」或長按存圖', 'info');
+                }
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    showToast('請改用「下載 .jpg 檔案」或長按圖片儲存', 'info');
+                }
+            }
+        });
+
+        document.getElementById('jpeg-modal-download-btn').addEventListener('click', () => {
+            if (!currentJpegPayload) return;
+            triggerBlobDownload(currentJpegPayload.blob, currentJpegPayload.fileName);
+            showToast(`已下載 ${currentJpegPayload.fileName}`, 'success');
         });
 
         /* =========================================================
